@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AutoPost</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo" aria-hidden="true"></span>AutoPost</div>
+  <nav class="tabs">
+    <a href="#compose" data-tab="compose">Create post</a>
+    <a href="#history" data-tab="history">Posts</a>
+    <a href="#settings" data-tab="settings">Connections</a>
+  </nav>
+</header>
+
+<main>
+  <!-- ============================== CREATE POST ============================== -->
+  <section id="tab-compose" class="tab">
+    <div id="setup-hint" class="notice hidden">
+      No accounts connected yet. <a href="#settings">Open Connections</a> to link YouTube, Instagram and Facebook (one-time setup).
+    </div>
+
+    <form id="compose" class="compose" novalidate>
+      <div class="card media-card">
+        <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choose a photo or video">
+          <input type="file" id="file" accept="image/*,video/*" hidden>
+          <div class="drop-empty">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <strong>Drop a photo or video</strong>
+            <span>or click to choose a file</span>
+            <small>No file? You can still post text to Facebook.</small>
+          </div>
+          <div class="drop-preview hidden"></div>
+        </div>
+        <div class="file-row hidden" id="file-row">
+          <span id="file-name"></span>
+          <button type="button" class="link" id="clear-file">Remove</button>
+        </div>
+      </div>
+
+      <div class="card form-card">
+        <div class="field">
+          <label for="caption">Caption</label>
+          <textarea id="caption" rows="7" placeholder="Write your caption… #hashtags welcome"></textarea>
+          <div class="hint right"><span id="caption-count">0</span></div>
+        </div>
+
+        <fieldset class="field">
+          <legend>Post to</legend>
+          <div class="platforms" id="platforms"></div>
+        </fieldset>
+
+        <div id="yt-options" class="sub hidden">
+          <div class="sub-title"><span class="icon sm youtube" data-icon="youtube"></span>YouTube details</div>
+          <div class="field">
+            <label for="yt-title">Title <span class="muted">(defaults to the first line of the caption)</span></label>
+            <input id="yt-title" maxlength="100" placeholder="Video title">
+          </div>
+          <div class="row">
+            <div class="field grow">
+              <label for="yt-tags">Tags <span class="muted">(comma separated)</span></label>
+              <input id="yt-tags" placeholder="travel, vlog, shorts">
+            </div>
+            <div class="field">
+              <label for="yt-privacy">Visibility</label>
+              <select id="yt-privacy">
+                <option value="public">Public</option>
+                <option value="unlisted">Unlisted</option>
+                <option value="private">Private</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <fieldset class="field">
+          <legend>When</legend>
+          <div class="segmented">
+            <label><input type="radio" name="when" value="now" checked> Now</label>
+            <label><input type="radio" name="when" value="later" id="when-later"> Schedule</label>
+          </div>
+          <input type="datetime-local" id="when-at" class="hidden">
+        </fieldset>
+
+        <button class="primary" id="submit" type="submit">Publish</button>
+        <p class="form-error" id="form-error" role="alert"></p>
+      </div>
+    </form>
+  </section>
+
+  <!-- ================================= POSTS ================================= -->
+  <section id="tab-history" class="tab hidden">
+    <div id="posts" class="posts"></div>
+  </section>
+
+  <!-- ============================== CONNECTIONS ============================== -->
+  <section id="tab-settings" class="tab hidden">
+    <div class="settings">
+      <!-- Meta -->
+      <article class="card conn">
+        <header class="conn-head">
+          <span class="icon facebook" data-icon="facebook"></span>
+          <span class="icon instagram" data-icon="instagram"></span>
+          <div><h2>Facebook Page &amp; Instagram</h2><p class="muted">One Meta login covers both.</p></div>
+          <span class="pill" id="meta-pill"></span>
+        </header>
+        <div id="meta-connected" class="connected-info hidden"></div>
+
+        <ol class="steps">
+          <li>
+            <h3>Meta app details</h3>
+            <p class="muted">From <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener">developers.facebook.com/apps</a> → your app → App settings → Basic. See README for the full walkthrough.</p>
+            <div class="row">
+              <div class="field grow"><label for="meta-app-id">App ID</label><input id="meta-app-id" autocomplete="off"></div>
+              <div class="field grow"><label for="meta-app-secret">App Secret</label><input id="meta-app-secret" type="password" autocomplete="off"></div>
+            </div>
+            <div class="field"><label for="meta-config-id">Login configuration ID <span class="muted">(only for “Facebook Login for Business” apps)</span></label><input id="meta-config-id" autocomplete="off"></div>
+            <div class="copy-row"><span class="muted">Redirect URI to add in your app:</span> <code id="meta-redirect"></code> <button type="button" class="link" data-copy="meta-redirect">Copy</button></div>
+            <button type="button" id="meta-save">Save</button>
+          </li>
+          <li>
+            <h3>Connect</h3>
+            <button type="button" class="primary fb" id="meta-connect">Continue with Facebook</button>
+            <details>
+              <summary>Or paste an access token from Graph API Explorer</summary>
+              <div class="field"><textarea id="meta-token" rows="3" placeholder="EAAB…"></textarea></div>
+              <button type="button" id="meta-token-connect">Connect with token</button>
+            </details>
+          </li>
+          <li id="meta-page-step" class="hidden">
+            <h3>Page to post to</h3>
+            <select id="meta-page"></select>
+          </li>
+        </ol>
+        <button type="button" class="link danger hidden" id="meta-disconnect">Disconnect Facebook &amp; Instagram</button>
+      </article>
+
+      <!-- Google / YouTube -->
+      <article class="card conn">
+        <header class="conn-head">
+          <span class="icon youtube" data-icon="youtube"></span>
+          <div><h2>YouTube</h2><p class="muted">Uploads videos to your channel.</p></div>
+          <span class="pill" id="google-pill"></span>
+        </header>
+        <div id="google-connected" class="connected-info hidden"></div>
+
+        <ol class="steps">
+          <li>
+            <h3>Google OAuth client</h3>
+            <p class="muted">From <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Google Cloud Console → Credentials</a> (type “Web application”). See README.</p>
+            <div class="row">
+              <div class="field grow"><label for="google-client-id">Client ID</label><input id="google-client-id" autocomplete="off"></div>
+              <div class="field grow"><label for="google-client-secret">Client Secret</label><input id="google-client-secret" type="password" autocomplete="off"></div>
+            </div>
+            <div class="copy-row"><span class="muted">Authorized redirect URI:</span> <code id="google-redirect"></code> <button type="button" class="link" data-copy="google-redirect">Copy</button></div>
+            <button type="button" id="google-save">Save</button>
+          </li>
+          <li>
+            <h3>Connect</h3>
+            <button type="button" class="primary yt" id="google-connect">Continue with Google</button>
+          </li>
+        </ol>
+        <button type="button" class="link danger hidden" id="google-disconnect">Disconnect YouTube</button>
+      </article>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast" role="status"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
